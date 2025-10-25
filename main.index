@@ -1,0 +1,368 @@
+<!DOCTYPE html> 
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 스티커 사진 변환기</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter 폰트 설정 -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        .container-card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 5px 15px -5px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+        .container-card:hover {
+            box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.15), 0 8px 20px -5px rgba(0, 0, 0, 0.08);
+        }
+        /* 로딩 스피너 스타일 */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-start justify-center">
+
+    <div id="app" class="w-full max-w-4xl space-y-8">
+        <header class="text-center py-6">
+            <h1 class="text-4xl font-extrabold text-blue-700">✨ AI 스티커 변환기</h1>
+            <p class="mt-2 text-gray-600">Gemini Vision 모델을 사용하여 이미지를 독특한 스티커 스타일로 변환하세요.</p>
+        </header>
+
+        <div class="container-card bg-white p-6 md:p-10 rounded-2xl">
+            <!-- 1. API 키 입력 -->
+            <section class="mb-8 p-4 border border-blue-200 bg-blue-50 rounded-lg">
+                <label for="api-key" class="block text-lg font-semibold text-gray-700 mb-2">
+                    🔑 Gemini API Key 입력
+                </label>
+                <input type="password" id="api-key" placeholder="여기에 API 키를 붙여넣으세요 (예: AIzaSy...)"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                <p class="text-sm text-gray-500 mt-2">API 키는 클라이언트 측에서만 사용되며 저장되지 않습니다.</p>
+            </section>
+
+            <!-- 2. 설정 및 업로드 -->
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- 설정 영역 -->
+                <div class="space-y-6">
+                    <h2 class="text-2xl font-bold text-gray-800 border-b pb-2">🖼️ 변환 설정</h2>
+
+                    <!-- 스티커 스타일 선택 -->
+                    <div>
+                        <label for="sticker-style" class="block text-base font-medium text-gray-700 mb-1">
+                            스티커 스타일 / 효과 강도
+                        </label>
+                        <select id="sticker-style"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                            <option value="minimalist, clean outline aesthetic">1. 미니멀리스트 & 클린 아웃라인</option>
+                            <option value="kawaii, bold colors, bubbly, and cartoonish style" selected>2. 카와이 (Kawaii) & 만화 스타일</option>
+                            <option value="detailed, artistic rendering with soft shading">3. 디테일 & 예술적 명암</option>
+                            <option value="pop art style with thick black lines and vibrant colors">4. 팝아트 & 생동감 있는 색상</option>
+                        </select>
+                    </div>
+
+                    <!-- 품질/용도 힌트 -->
+                    <div>
+                        <label for="quality-hint" class="block text-base font-medium text-gray-700 mb-1">
+                            품질/용도 힌트 (AI에게 전달)
+                        </label>
+                        <select id="quality-hint"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500 transition duration-150">
+                            <option value="suitable for small digital use">1. 작은 디지털 사용 (웹/모바일)</option>
+                            <option value="high resolution for print quality, maximum detail" selected>2. 고화질 인쇄 품질</option>
+                        </select>
+                    </div>
+
+                    <!-- 사용자 정의 프롬프트 (선택 사항) -->
+                    <div>
+                        <label for="custom-prompt" class="block text-base font-medium text-gray-700 mb-1">
+                            추가 요청 프롬프트 (선택 사항)
+                        </label>
+                        <textarea id="custom-prompt" rows="2" placeholder="예: 배경을 분홍색 하트 패턴으로 바꿔줘."
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150"></textarea>
+                    </div>
+                </div>
+
+                <!-- 업로드 영역 -->
+                <div class="space-y-6">
+                    <h2 class="text-2xl font-bold text-gray-800 border-b pb-2">📂 이미지 업로드</h2>
+                    <input type="file" id="image-upload" accept="image/*" class="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-500 transition duration-150">
+                    <div id="image-preview-container" class="h-48 flex items-center justify-center bg-gray-100 rounded-lg overflow-hidden">
+                        <p id="upload-status" class="text-gray-500">업로드된 이미지가 여기에 표시됩니다.</p>
+                        <img id="image-preview" class="max-h-full max-w-full object-contain hidden" alt="Image Preview">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 변환 버튼 -->
+            <div class="mt-8">
+                <button id="convert-button"
+                        class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition duration-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span id="button-text">🚀 스티커 사진으로 변환 시작</span>
+                    <div id="loading-spinner" class="spinner ml-3 hidden"></div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 결과 영역 -->
+        <div class="container-card bg-white p-6 md:p-10 rounded-2xl">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-2 mb-4">✨ 변환 결과</h2>
+            <div id="result-container" class="min-h-[300px] flex items-center justify-center bg-gray-100 rounded-lg overflow-hidden">
+                <p id="result-placeholder" class="text-gray-500">변환된 이미지가 여기에 표시됩니다.</p>
+                <img id="result-image" class="max-h-full max-w-full object-contain hidden" alt="Converted Sticker Image">
+            </div>
+            <div id="error-message" class="mt-4 text-red-600 font-medium hidden p-3 bg-red-100 rounded-lg"></div>
+        </div>
+        
+        <footer class="text-center text-sm text-gray-500 pt-4">
+            <p>현재 사용자 ID (내부): <span id="user-id-display">...</span></p>
+        </footer>
+    </div>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app;
+        let auth;
+        let db;
+        window.userId = 'anonymous'; // Global access for the main script
+
+        // --- Utility Functions (Base64 <-> ArrayBuffer) ---
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        // --- Firebase Initialization and Auth ---
+        window.onload = function() {
+            if (firebaseConfig) {
+                setLogLevel('Debug');
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authentication setup
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        window.userId = user.uid;
+                    } else {
+                        // Attempt to sign in
+                        try {
+                            if (initialAuthToken) {
+                                await signInWithCustomToken(auth, initialAuthToken);
+                                window.userId = auth.currentUser.uid;
+                            } else {
+                                const anonUser = await signInAnonymously(auth);
+                                window.userId = anonUser.user.uid;
+                            }
+                        } catch (error) {
+                            console.error("Firebase Auth failed:", error);
+                        }
+                    }
+                    document.getElementById('user-id-display').textContent = window.userId;
+                    console.log("Firebase initialized. User ID:", window.userId);
+
+                    // Once authenticated, attach the main event listener
+                    document.getElementById('convert-button').addEventListener('click', convertImage);
+                    document.getElementById('image-upload').addEventListener('change', handleImageUpload);
+                });
+            } else {
+                console.warn("Firebase config not found. Running application without Firestore/Auth features.");
+                // Still attach the event listener for core functionality
+                document.getElementById('convert-button').addEventListener('click', convertImage);
+                document.getElementById('image-upload').addEventListener('change', handleImageUpload);
+            }
+        };
+
+        // --- Image Conversion and API Logic ---
+
+        let uploadedBase64 = null;
+        let uploadedMimeType = null;
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Clear previous results/errors
+            document.getElementById('result-image').classList.add('hidden');
+            document.getElementById('result-placeholder').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+
+            uploadedMimeType = file.type;
+            document.getElementById('upload-status').textContent = `파일: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedBase64 = e.target.result.split(',')[1];
+                
+                // Show preview
+                const previewImg = document.getElementById('image-preview');
+                const previewContainer = document.getElementById('image-preview-container');
+                previewImg.src = e.target.result;
+                previewImg.classList.remove('hidden');
+                document.getElementById('upload-status').classList.add('hidden');
+                
+                previewContainer.classList.remove('h-48');
+                previewContainer.classList.add('p-2');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function fetchWithBackoff(url, options) {
+            let delay = 1000;
+            const maxRetries = 5;
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries - 1) {
+                        console.warn(`API Rate limit exceeded. Retrying in ${delay / 1000}s...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2; // Exponential backoff
+                        continue;
+                    }
+                    if (!response.ok) {
+                        const errorBody = await response.json();
+                        throw new Error(`API 요청 실패: ${response.status} - ${errorBody.error?.message || response.statusText}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error;
+                    }
+                    console.error(`Fetch attempt ${i + 1} failed:`, error.message);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function convertImage() {
+            const apiKey = document.getElementById('api-key').value.trim();
+            const stickerStyle = document.getElementById('sticker-style').value;
+            const qualityHint = document.getElementById('quality-hint').value;
+            const customPrompt = document.getElementById('custom-prompt').value;
+
+            const button = document.getElementById('convert-button');
+            const buttonText = document.getElementById('button-text');
+            const spinner = document.getElementById('loading-spinner');
+            const errorMessageDiv = document.getElementById('error-message');
+
+            errorMessageDiv.classList.add('hidden');
+            document.getElementById('result-image').classList.add('hidden');
+            document.getElementById('result-placeholder').classList.remove('hidden');
+
+            if (!apiKey) {
+                errorMessageDiv.textContent = "API 키를 입력해주세요.";
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+
+            if (!uploadedBase64 || !uploadedMimeType) {
+                errorMessageDiv.textContent = "이미지 파일을 먼저 업로드해주세요.";
+                errorMessageDiv.classList.remove('hidden');
+                return;
+            }
+
+            // UI 로딩 상태 설정
+            button.disabled = true;
+            buttonText.textContent = "변환 중...";
+            spinner.classList.remove('hidden');
+            document.getElementById('result-placeholder').textContent = "AI가 스티커를 만들고 있습니다. 잠시만 기다려 주세요...";
+            
+            try {
+                const userPrompt = `Transform the uploaded image into a high-quality, professional-looking sticker photo. The sticker should have a noticeable, clean white outline border. Apply a ${stickerStyle} aesthetic. The final image should be ${qualityHint}. Additional instructions: ${customPrompt}`;
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: userPrompt },
+                            {
+                                inlineData: {
+                                    mimeType: uploadedMimeType,
+                                    data: uploadedBase64
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE']
+                    },
+                };
+
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                
+                if (!base64Data) {
+                    const errorMsg = result?.error?.message || "AI 이미지 생성에 실패했습니다. 프롬프트를 확인하거나 다른 이미지를 시도해보세요.";
+                    throw new Error(errorMsg);
+                }
+
+                const imageUrl = `data:image/png;base64,${base64Data}`;
+                
+                const resultImage = document.getElementById('result-image');
+                resultImage.src = imageUrl;
+                resultImage.classList.remove('hidden');
+                document.getElementById('result-placeholder').classList.add('hidden');
+
+            } catch (error) {
+                console.error("Conversion Error:", error);
+                errorMessageDiv.textContent = `오류 발생: ${error.message}`;
+                errorMessageDiv.classList.remove('hidden');
+                document.getElementById('result-placeholder').textContent = "오류로 인해 이미지를 생성할 수 없습니다.";
+
+            } finally {
+                // UI 로딩 상태 재설정
+                button.disabled = false;
+                buttonText.textContent = "🚀 스티커 사진으로 변환 시작";
+                spinner.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
